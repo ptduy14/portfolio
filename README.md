@@ -106,6 +106,22 @@ npm start        # development — http://localhost:3000
 npm run build    # production build
 ```
 
+### 4. Deploy
+
+The site is hosted on Cloudflare Pages (project `duypt14-portfolio`) and served at [duypt14.is-a.dev](https://duypt14.is-a.dev). Pushes to `main` do not deploy. A deploy runs when:
+
+- **Manually**: Actions → **Deploy to Cloudflare Pages** → **Run workflow** (or `gh workflow run deploy.yml --ref main`).
+- **Daily**: the **Refresh GitHub contributions** cron deploys right after it commits new contribution data. Runs with no new data skip the deploy.
+
+Both build `main` at its latest commit. Required repository secrets:
+
+| Secret | Purpose |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | API token with **Cloudflare Pages: Edit** |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID |
+| `REACT_APP_EMAILJS_*` | Contact form keys, baked in at build time |
+| `GH_PAT` | Reads the contribution calendar |
+
 ---
 
 ## Project Structure
