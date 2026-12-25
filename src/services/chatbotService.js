@@ -1,7 +1,7 @@
 // Client for the Ask Me backend (Cloudflare Worker). Replies arrive as Server-Sent Events.
 export const API_URL = (
   process.env.REACT_APP_ASK_ME_API_URL ||
-  "https://portfolio-rag-agent.derrickphan14.workers.dev"
+  "https://portfolio-rag-agent.phantanduy14.workers.dev"
 ).replace(/\/+$/, "");
 
 const REQUEST_TIMEOUT_MS = 30000;
