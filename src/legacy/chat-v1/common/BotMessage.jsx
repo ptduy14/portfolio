@@ -1,4 +1,5 @@
-import avata from "../assets/img/avata.jpg";
+// LEGACY (chat v1): not used by the app, kept as development history.
+import avata from "../../../assets/img/avata.jpg";
 import ReactMarkdown from "react-markdown";
 
 export default function BotMessage({ message }) {

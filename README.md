@@ -153,8 +153,10 @@ src/
 ├── context/
 │   ├── ThemeContext.jsx        # Dark / Light mode
 │   └── ToastContext.jsx        # macOS-style notification toasts
-└── services/
-    └── chatbotService.js       # Ask Me agent client (SSE stream + health check)
+├── services/
+│   └── chatbotService.js       # Ask Me agent client (SSE stream + health check)
+└── legacy/
+    └── chat-v1/                # First chat UI (bubbles), unused, kept as history
 ```
 
 ---

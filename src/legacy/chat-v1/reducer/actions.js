@@ -1,3 +1,4 @@
+// LEGACY (chat v1): not used by the app, kept as development history.
 const setSession = (sessionId) => {
   return {
     type: "set_session",

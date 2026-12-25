@@ -1,3 +1,4 @@
+// LEGACY (chat v1): not used by the app, kept as development history.
 export default function UserMessage({ message }) {
   return (
     <div className="text-end">

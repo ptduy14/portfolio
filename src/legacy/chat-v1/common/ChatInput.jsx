@@ -1,3 +1,4 @@
+// LEGACY (chat v1): not used by the app, kept as development history.
 import { useState } from "react";
 
 export default function ChatInput({ handleSubmitMessage, isDisabled }) {

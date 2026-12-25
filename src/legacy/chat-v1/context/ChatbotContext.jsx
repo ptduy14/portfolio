@@ -1,3 +1,4 @@
+// LEGACY (chat v1): not used by the app, kept as development history.
 import { createContext, useReducer } from "react";
 import chatbotReducer from "../reducer/chatbotReducer";
 

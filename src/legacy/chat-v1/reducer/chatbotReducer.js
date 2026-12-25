@@ -1,3 +1,4 @@
+// LEGACY (chat v1): not used by the app, kept as development history.
 export default function chatbotReducer(state, action) {
   switch (action.type) {
     case "set_session":
