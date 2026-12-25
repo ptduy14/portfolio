@@ -30,7 +30,7 @@ Built with React + Tailwind CSS. No Electron, no WebGL — pure DOM.
 |---|---|
 | **Boot sequence** | Linux-style kernel log with live GitHub stats fetch, skip-able |
 | **Window manager** | Drag, resize (edges + corner), maximize, minimize, multi-window stacking |
-| **Ask Me — Terminal** | AI-powered CLI backed by a RAG agent (Hugging Face). Shell commands + free-form questions |
+| **Ask Me — Terminal** | AI-powered CLI backed by a RAG agent (Cloudflare Workers, streamed answers). Shell commands + free-form questions |
 | **5 apps** | Bio · Skills · Projects · Contact · Settings |
 | **GNOME × macOS chrome** | Left dock · top panel with focused app name · macOS traffic lights |
 | **Vibrancy materials** | Frosted glass dock/panel/Control Center (`backdrop-filter: blur`) |
@@ -70,7 +70,7 @@ Built with React + Tailwind CSS. No Electron, no WebGL — pure DOM.
 | **Styling** | Tailwind CSS v3 + custom design tokens (CSS variables) |
 | **Typography** | Inter · JetBrains Mono — self-hosted via `@fontsource` |
 | **Icons** | Custom symbolic SVG icons (Adwaita style) · Simple Icons (skill logos, tree-shaken) |
-| **AI / Terminal** | Hugging Face Spaces RAG agent endpoint |
+| **AI / Terminal** | RAG agent on Cloudflare Workers (Workers AI + Supabase pgvector), Server-Sent Events |
 | **Contact form** | EmailJS |
 | **GitHub data** | GitHub REST API — live star/fork/repo counts fetched on boot |
 | **State** | `useReducer` (window manager) · `useContext` (system, theme, terminal) · `localStorage` (persist) |
@@ -154,7 +154,7 @@ src/
 │   ├── ThemeContext.jsx        # Dark / Light mode
 │   └── ToastContext.jsx        # macOS-style notification toasts
 └── services/
-    └── chatbotService.js       # Hugging Face RAG agent fetch
+    └── chatbotService.js       # Ask Me agent client (SSE stream + health check)
 ```
 
 ---

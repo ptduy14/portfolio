@@ -13,13 +13,17 @@ const STATIC_LINES = [
   "loading portfolio modules...",
   '  <span style="color:#62a0ea">&rarr;</span> react ................... <span style="color:#8ff0a4">ok</span>',
   '  <span style="color:#62a0ea">&rarr;</span> tailwind ................ <span style="color:#8ff0a4">ok</span>',
-  '  <span style="color:#62a0ea">&rarr;</span> rag-agent (hf.space) .... <span style="color:#f9f06b">warm-up</span>',
+  '  <span style="color:#62a0ea">&rarr;</span> rag-agent (cf workers) .. <span style="color:#8ff0a4">ok</span>',
 ];
 
 function githubLine(github) {
-  const head = '  <span style="color:#62a0ea">&rarr;</span> github (ptduy14) ...... ';
+  const head =
+    '  <span style="color:#62a0ea">&rarr;</span> github (ptduy14) ...... ';
   if (github.status === "ok")
-    return head + `<span style="color:#8ff0a4">${github.repoCount} repos · ${github.totalStars}&#9733;</span>`;
+    return (
+      head +
+      `<span style="color:#8ff0a4">${github.repoCount} repos · ${github.totalStars}&#9733;</span>`
+    );
   if (github.status === "error")
     return head + '<span style="color:#f66151">offline (using cached)</span>';
   return head + '<span style="color:#f9f06b">syncing…</span>';
