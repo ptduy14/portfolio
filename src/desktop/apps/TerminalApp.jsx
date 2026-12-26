@@ -181,6 +181,8 @@ export default function TerminalApp() {
     updateEntry,
     removeEntry,
     clearLog,
+    getMemory,
+    remember,
     initialized,
     setInitialized,
   } = useTerminal();
@@ -233,8 +235,13 @@ export default function TerminalApp() {
     };
     let agentId = null;
     let text = "";
+    let sources = [];
     try {
       await askAssistant(q, {
+        history: getMemory(),
+        onSources: (names) => {
+          sources = names;
+        },
         onTool: (name) => {
           clearThink();
           pushEntry("tool", `⏺ ${name}()  ✓`);
@@ -249,6 +256,11 @@ export default function TerminalApp() {
       });
       clearThink();
       if (!text) pushEntry("agent", "I'm not sure how to answer that.");
+      else {
+        remember(q, text);
+        if (sources.length)
+          pushEntry("sources", `sources: ${sources.join(" · ")}`);
+      }
       setStatus("online");
     } catch (err) {
       clearThink();
@@ -403,6 +415,12 @@ limits    5 questions / minute per visitor`,
       case "tool":
         return (
           <div key={e.id} className="text-term-purple">
+            {e.text}
+          </div>
+        );
+      case "sources":
+        return (
+          <div key={e.id} className="mb-1 text-xs text-text-dim">
             {e.text}
           </div>
         );
