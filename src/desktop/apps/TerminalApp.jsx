@@ -4,6 +4,7 @@ import {
   API_URL,
   askAssistant,
   checkHealth,
+  sendFeedback,
 } from "../../services/chatbotService";
 import handleBotAction from "../../utils/function-calling";
 import { useTerminal } from "../TerminalProvider";
@@ -179,10 +180,12 @@ export default function TerminalApp() {
     log,
     pushEntry,
     updateEntry,
+    patchEntry,
     removeEntry,
     clearLog,
     getMemory,
     remember,
+    setContactDraft,
     initialized,
     setInitialized,
   } = useTerminal();
@@ -206,6 +209,10 @@ export default function TerminalApp() {
         "Ask me anything about my experience, skills, or projects.",
       );
       pushEntry("system", "Type `help` for commands, or just ask a question.");
+      pushEntry(
+        "system",
+        "Questions I can't answer yet are saved anonymously so I can improve.",
+      );
       setInitialized(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -236,13 +243,18 @@ export default function TerminalApp() {
     let agentId = null;
     let text = "";
     let sources = [];
+    let usedTool = false;
+    let feedbackId = null;
+    const history = getMemory();
+    const context = history.filter((m) => m.role === "user").at(-1)?.content;
     try {
       await askAssistant(q, {
-        history: getMemory(),
+        history,
         onSources: (names) => {
           sources = names;
         },
         onTool: (name) => {
+          usedTool = true;
           clearThink();
           pushEntry("tool", `⏺ ${name}()  ✓`);
           handleBotAction(name);
@@ -253,23 +265,44 @@ export default function TerminalApp() {
           if (agentId) updateEntry(agentId, text);
           else agentId = pushEntry("agent", text);
         },
+        onDone: (answerId) => {
+          clearThink();
+          if (!text) pushEntry("agent", "I'm not sure how to answer that.");
+          else {
+            remember(q, text);
+            if (sources.length)
+              pushEntry("sources", `sources: ${sources.join(" · ")}`);
+            if (answerId && !usedTool)
+              feedbackId = pushEntry("feedback", "", {
+                turn: { id: answerId, question: q, answer: text, context },
+              });
+          }
+          setStatus("online");
+          setBusy(false);
+        },
+        onSaved: () => feedbackId && patchEntry(feedbackId, { saved: true }),
       });
-      clearThink();
-      if (!text) pushEntry("agent", "I'm not sure how to answer that.");
-      else {
-        remember(q, text);
-        if (sources.length)
-          pushEntry("sources", `sources: ${sources.join(" · ")}`);
-      }
-      setStatus("online");
     } catch (err) {
       clearThink();
       pushEntry(text ? "system" : "agent", chatErrorText(err));
       if (err?.kind === "network" || err?.kind === "server")
         setStatus("offline");
-    } finally {
       setBusy(false);
     }
+  };
+
+  const rate = async (entry, rating) => {
+    if (entry.rating === rating) return;
+    patchEntry(entry.id, { rating, failed: false });
+    const ok = await sendFeedback({ ...entry.turn, rating });
+    if (!ok) patchEntry(entry.id, { rating: entry.rating, failed: true });
+  };
+
+  const askDuy = (question) => {
+    setContactDraft(
+      `Hi Duy, I asked your portfolio agent: "${question}"\nIt doesn't have the answer yet. Could you tell me?`,
+    );
+    openApp("contact");
   };
 
   const showStatus = async () => {
@@ -422,6 +455,48 @@ limits    5 questions / minute per visitor`,
         return (
           <div key={e.id} className="mb-1 text-xs text-text-dim">
             {e.text}
+          </div>
+        );
+      case "feedback":
+        return (
+          // Keeps a tap here from focusing the input, which opens the keyboard on phones.
+          <div
+            key={e.id}
+            onClick={(ev) => ev.stopPropagation()}
+            className="mb-1 text-xs text-text-dim"
+          >
+            <div className="flex flex-wrap items-center gap-x-2">
+              <span>{e.rating ? "thanks, saved with this answer" : "helpful?"}</span>
+              {[
+                ["up", "👍", "Helpful: save this question and answer"],
+                ["down", "👎", "Not helpful: save this question and answer"],
+              ].map(([rating, icon, label]) => (
+                <button
+                  key={rating}
+                  onClick={() => rate(e, rating)}
+                  aria-label={label}
+                  aria-pressed={e.rating === rating}
+                  title={label}
+                  className={`rounded px-1.5 py-1 transition-opacity hover:opacity-100 ${
+                    e.rating === rating ? "bg-white/10" : "opacity-60"
+                  }`}
+                >
+                  {icon}
+                </button>
+              ))}
+              {e.failed && <span>couldn't save that, try again</span>}
+            </div>
+            {e.saved && (
+              <div>
+                I saved this question so I can add the answer.{" "}
+                <button
+                  onClick={() => askDuy(e.turn.question)}
+                  className="text-term-blue underline"
+                >
+                  Ask me directly
+                </button>
+              </div>
+            )}
           </div>
         );
       case "think":

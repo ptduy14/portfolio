@@ -1,7 +1,8 @@
-import { useContext, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import emailjs from "@emailjs/browser";
 import { Icon } from "../shell/icons";
 import { ToastContext } from "../../context/ToastContext";
+import { useTerminal } from "../TerminalProvider";
 import resume from "../../assets/resume/resume.pdf";
 
 const EMAIL = "phantanduy14@gmail.com";
@@ -22,6 +23,14 @@ export default function ContactApp() {
   const [input, setInput] = useState({ user_name: "", user_email: "", message: "" });
   const [error, setError] = useState({});
   const [sending, setSending] = useState(false);
+
+  // A question handed over from the terminal; never replaces what the visitor already wrote.
+  const { contactDraft, setContactDraft } = useTerminal();
+  useEffect(() => {
+    if (!contactDraft) return;
+    setInput((p) => (p.message.trim() ? p : { ...p, message: contactDraft }));
+    setContactDraft("");
+  }, [contactDraft, setContactDraft]);
 
   const onChange = (name, value) => {
     setInput((p) => ({ ...p, [name]: value }));

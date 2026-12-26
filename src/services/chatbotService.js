@@ -40,10 +40,11 @@ function parseEvent(raw) {
 }
 
 // Streams one answer; calls onToken(text) per chunk, onTool(name) when the agent runs a tool
-// and onSources(names) at the end with the topics the answer used.
+// and onSources(names) with the topics the answer used. onDone(id) means the answer is complete; the stream
+// may stay open a moment longer to report onSaved() when the question was kept for Duy to review.
 export async function askAssistant(
   message,
-  { history = [], onSources, onToken, onTool } = {},
+  { history = [], onSources, onToken, onTool, onDone, onSaved } = {},
 ) {
   const controller = new AbortController();
   // The timeout covers silence, not total length: every chunk pushes it back.
@@ -78,11 +79,12 @@ export async function askAssistant(
     const decoder = new TextDecoder();
     let buffer = "";
     let finished = false;
-    while (!finished) {
+    for (;;) {
       let chunk;
       try {
         chunk = await reader.read();
       } catch (err) {
+        if (finished) return; // the answer already arrived
         throw new ChatError(err.name === "AbortError" ? "timeout" : "network");
       }
       if (chunk.done) break;
@@ -98,11 +100,29 @@ export async function askAssistant(
         else if (event === "sources") onSources?.(data.sources || []);
         else if (event === "tool" && data.name) onTool?.(data.name);
         else if (event === "error") throw new ChatError("server");
-        else if (event === "done") finished = true;
+        else if (event === "done") {
+          finished = true;
+          onDone?.(data.id);
+        } else if (event === "saved") onSaved?.();
       }
     }
     if (!finished) throw new ChatError("network");
   } finally {
     clearTimeout(timer);
+  }
+}
+
+// Rates one answer; resolves to false when it could not be stored.
+export async function sendFeedback({ id, rating, question, answer, context }) {
+  try {
+    const res = await fetch(`${API_URL}/feedback`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, rating, question, answer, context }),
+      signal: AbortSignal.timeout(10000),
+    });
+    return res.ok;
+  } catch {
+    return false;
   }
 }
