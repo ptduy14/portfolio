@@ -39,12 +39,12 @@ function parseEvent(raw) {
   }
 }
 
-// Streams one answer; calls onToken(text) per chunk, onTool(name) when the agent runs a tool
-// and onSources(names) with the topics the answer used. onDone(id) means the answer is complete; the stream
+// Streams one answer; calls onToken(text) per chunk and onTool(name) when the agent runs a tool.
+// onDone(id) means the answer is complete; the stream
 // may stay open a moment longer to report onSaved() when the question was kept for Duy to review.
 export async function askAssistant(
   message,
-  { history = [], onSources, onToken, onTool, onDone, onSaved } = {},
+  { history = [], onToken, onTool, onDone, onSaved } = {},
 ) {
   const controller = new AbortController();
   // The timeout covers silence, not total length: every chunk pushes it back.
@@ -97,7 +97,6 @@ export async function askAssistant(
         if (!parsed) continue;
         const { event, data } = parsed;
         if (event === "token" && data.text) onToken?.(data.text);
-        else if (event === "sources") onSources?.(data.sources || []);
         else if (event === "tool" && data.name) onTool?.(data.name);
         else if (event === "error") throw new ChatError("server");
         else if (event === "done") {

@@ -1,7 +1,7 @@
 import { createContext, useContext, useRef, useState } from "react";
 
 // Persistent terminal log (survives closing/reopening the Ask Me app).
-// entry = { id, kind: 'banner'|'system'|'user'|'agent'|'tool'|'sources'|'feedback'|'think'|'output', text, ...extra }
+// entry = { id, kind: 'banner'|'system'|'user'|'agent'|'tool'|'feedback'|'think'|'output', text, ...extra }
 const MEMORY_MESSAGES = 6; // the backend reads at most this many
 
 const TerminalContext = createContext(null);

@@ -32,7 +32,7 @@ const HELP = `Available commands
   cv            download my CV
   neofetch      system info
   status        check the AI agent connection
-  open <app>    open an app (bio · skills · projects · experience · contact · settings)
+  open <app>    open an app (bio · skills · projects · experience · studio · contact · settings)
   clear         clear the screen
   exit          close this window
 
@@ -90,6 +90,7 @@ const OPEN_ALIASES = {
   settings: "settings",
   terminal: "askme",
   askme: "askme",
+  studio: "studio",
 };
 
 const COMMANDS = [
@@ -242,7 +243,6 @@ export default function TerminalApp() {
     };
     let agentId = null;
     let text = "";
-    let sources = [];
     let usedTool = false;
     let feedbackId = null;
     const history = getMemory();
@@ -250,9 +250,6 @@ export default function TerminalApp() {
     try {
       await askAssistant(q, {
         history,
-        onSources: (names) => {
-          sources = names;
-        },
         onTool: (name) => {
           usedTool = true;
           clearThink();
@@ -270,8 +267,6 @@ export default function TerminalApp() {
           if (!text) pushEntry("agent", "I'm not sure how to answer that.");
           else {
             remember(q, text);
-            if (sources.length)
-              pushEntry("sources", `sources: ${sources.join(" · ")}`);
             if (answerId && !usedTool)
               feedbackId = pushEntry("feedback", "", {
                 turn: { id: answerId, question: q, answer: text, context },
@@ -354,7 +349,7 @@ limits    5 questions / minute per visitor`,
         }
         return pushEntry(
           "output",
-          `open: unknown app "${arg || ""}". Try: bio · skills · projects · contact · settings`,
+          `open: unknown app "${arg || ""}". Try: bio · skills · projects · experience · studio · contact · settings`,
         );
       }
       case "exit":
@@ -448,12 +443,6 @@ limits    5 questions / minute per visitor`,
       case "tool":
         return (
           <div key={e.id} className="text-term-purple">
-            {e.text}
-          </div>
-        );
-      case "sources":
-        return (
-          <div key={e.id} className="mb-1 text-xs text-text-dim">
             {e.text}
           </div>
         );
