@@ -4,6 +4,7 @@ import Toast from "./common/Toast";
 import ThemeProvider from "./context/ThemeContext";
 import { SystemProvider, useSystem } from "./desktop/SystemProvider";
 import { DesktopProvider } from "./desktop/DesktopProvider";
+import { AuthProvider } from "./desktop/AuthProvider";
 import Desktop from "./desktop/Desktop";
 import MobileShell from "./desktop/mobile/MobileShell";
 import BootScreen from "./desktop/BootScreen";
@@ -31,7 +32,9 @@ function App() {
     <ThemeProvider>
       <SystemProvider>
         <DesktopProvider>
-          <Shell />
+          <AuthProvider>
+            <Shell />
+          </AuthProvider>
         </DesktopProvider>
       </SystemProvider>
     </ThemeProvider>

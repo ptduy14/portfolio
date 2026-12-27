@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Button, DeleteButton, FactForm, ListDetail, ListItem, StatusLabel, questionStatus } from "./ui";
 
 const FILTERS = [
@@ -15,8 +16,11 @@ function Answer({ title, children, className = "" }) {
   );
 }
 
-function QuestionDetail({ q, studio, onTeach, onReplay, onDelete, onStatus }) {
-  const topics = [...new Set([...studio.topics, q.topic])];
+// Marks that still matter: a good answer that nobody disliked has nothing to reopen.
+const canReopen = (q) => q.status === "closed" && (q.result !== "answered" || q.rating === "down");
+
+// Without onTeach the screen only sorts questions: teaching and replaying are left out.
+function QuestionDetail({ q, topics = [], busy, onTeach, onReplay, onDelete, onStatus }) {
   return (
     <>
       <h2 className="text-xl font-bold leading-snug text-text">{q.question}</h2>
@@ -47,7 +51,7 @@ function QuestionDetail({ q, studio, onTeach, onReplay, onDelete, onStatus }) {
         </p>
       )}
 
-      {q.status === "open" && (
+      {onTeach && q.status === "open" && (
         <section className="mt-5 rounded-card border p-4">
           <h3 className="font-bold text-text">Teach the agent</h3>
           <p className="mb-3 text-sm text-text-body">
@@ -58,7 +62,7 @@ function QuestionDetail({ q, studio, onTeach, onReplay, onDelete, onStatus }) {
             label="New fact"
             initialText={q.suggestedFact}
             initialTopic={q.topic}
-            topics={topics}
+            topics={[...new Set([...topics, q.topic])]}
             submitLabel="Add fact and ask again"
             onSubmit={(text, topic) => onTeach(q, text, topic)}
           />
@@ -66,16 +70,33 @@ function QuestionDetail({ q, studio, onTeach, onReplay, onDelete, onStatus }) {
       )}
 
       <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-        {q.status !== "open" && <Button onClick={() => onReplay(q.question)}>Ask it in the playground</Button>}
-        {q.status === "open" && <Button onClick={() => onStatus(q, "closed")}>Close without a fact</Button>}
-        {q.status === "closed" && <Button onClick={() => onStatus(q, "open")}>Move back to open</Button>}
-        <DeleteButton key={q.id} question="Delete this question?" onDelete={() => onDelete(q)} />
+        {onReplay && q.status !== "open" && (
+          <Button onClick={() => onReplay(q.question)}>Ask it in the playground</Button>
+        )}
+        {q.status === "open" && (
+          <Button disabled={busy} onClick={() => onStatus(q, "closed")}>
+            {onTeach ? "Close without a fact" : "Mark as done"}
+          </Button>
+        )}
+        {canReopen(q) && (
+          <Button disabled={busy} onClick={() => onStatus(q, "open")}>
+            Move back to open
+          </Button>
+        )}
+        <DeleteButton
+          key={q.id}
+          question={onTeach ? "Delete this question?" : "Delete it for good?"}
+          disabled={busy}
+          onDelete={() => onDelete(q)}
+        />
       </div>
     </>
   );
 }
 
 export default function Questions({ studio, narrow, nav, setNav, goTo }) {
+  const [busy, setBusy] = useState(false);
+  const canTeach = Boolean(studio.addFact);
   // Without a chosen filter, use the one that holds the question we were sent to.
   const target = studio.questions.find((q) => q.id === nav.questionId);
   const filter = FILTERS.find((f) => (nav.filter ? f.id === nav.filter : target && f.match(target))) || FILTERS[0];
@@ -87,14 +108,20 @@ export default function Questions({ studio, narrow, nav, setNav, goTo }) {
     studio.addFact({ text, topic, questionId: q.id });
     setNav({ filter: "done", questionId: q.id });
   };
-  const changeStatus = (q, status) => {
-    studio.setStatus(q.id, status);
-    setNav({ filter: status === "open" ? "open" : "done", questionId: q.id });
+  // Real questions are saved over the network: act once at a time, and stay put when it fails (false).
+  const save = async (run, next) => {
+    setBusy(true);
+    const ok = await run();
+    setBusy(false);
+    if (ok !== false) setNav(next);
   };
-  const remove = (q) => {
-    studio.deleteQuestion(q.id);
-    setNav({ questionId: null });
-  };
+  const changeStatus = (q, status) =>
+    save(
+      () => studio.setStatus(q.id, status),
+      // The demo follows the question; with real ones, stay in the list to handle the next.
+      canTeach ? { filter: status === "open" ? "open" : "done", questionId: q.id } : { questionId: null },
+    );
+  const remove = (q) => save(() => studio.deleteQuestion(q.id), { questionId: null });
 
   return (
     <ListDetail
@@ -132,8 +159,11 @@ export default function Questions({ studio, narrow, nav, setNav, goTo }) {
             <p className="p-4 text-sm text-text-body">
               {filter.id === "open"
                 ? "Every saved question has an answer."
-                : "Questions you teach or close show up here."}
+                : `Questions you ${canTeach ? "teach or close" : "mark as done"} show up here.`}
             </p>
+          )}
+          {studio.hasMore && (
+            <p className="p-4 text-xs text-text-dim">Showing the first {studio.questions.length} questions.</p>
           )}
         </>
       }
@@ -141,9 +171,10 @@ export default function Questions({ studio, narrow, nav, setNav, goTo }) {
       {shown ? (
         <QuestionDetail
           q={shown}
-          studio={studio}
-          onTeach={teach}
-          onReplay={(question) => goTo("playground", { prompt: question })}
+          topics={studio.topics}
+          busy={busy}
+          onTeach={canTeach ? teach : undefined}
+          onReplay={goTo && ((question) => goTo("playground", { prompt: question }))}
           onDelete={remove}
           onStatus={changeStatus}
         />

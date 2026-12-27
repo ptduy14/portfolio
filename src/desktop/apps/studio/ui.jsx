@@ -9,7 +9,7 @@ export function Button({ variant = "plain", className = "", ...props }) {
   return (
     <button
       type="button"
-      className={`rounded-control border border-strong px-3 py-2 text-sm font-semibold transition-colors ${BUTTON[variant]} ${className}`}
+      className={`rounded-control border border-strong px-3 py-2 text-sm font-semibold transition-colors disabled:opacity-60 ${BUTTON[variant]} ${className}`}
       {...props}
     />
   );
@@ -19,7 +19,7 @@ export function TextButton({ className = "", ...props }) {
   return (
     <button
       type="button"
-      className={`py-1 text-sm font-semibold text-text-body underline decoration-transparent underline-offset-4 transition-colors hover:text-text hover:decoration-current ${className}`}
+      className={`py-1 text-sm font-semibold text-text-body underline decoration-transparent underline-offset-4 transition-colors hover:text-text hover:decoration-current disabled:opacity-60 ${className}`}
       {...props}
     />
   );
@@ -113,13 +113,13 @@ export function FactForm({ label, initialText = "", initialTopic, topics, submit
 }
 
 // A delete button that asks once more in place.
-export function DeleteButton({ question, onDelete }) {
+export function DeleteButton({ question, disabled, onDelete }) {
   const [asking, setAsking] = useState(false);
   if (!asking) return <TextButton onClick={() => setAsking(true)}>Delete</TextButton>;
   return (
     <span className="inline-flex flex-wrap items-center gap-x-3">
       <span className="text-sm text-text">{question}</span>
-      <TextButton className="!text-destructive" onClick={onDelete}>
+      <TextButton className="!text-destructive" disabled={disabled} onClick={onDelete}>
         Delete
       </TextButton>
       <TextButton autoFocus onClick={() => setAsking(false)}>

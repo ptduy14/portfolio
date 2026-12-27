@@ -9,6 +9,7 @@ import {
 import handleBotAction from "../../utils/function-calling";
 import { useTerminal } from "../TerminalProvider";
 import { useDesktop } from "../DesktopProvider";
+import { useAuth } from "../AuthProvider";
 import { PROJECTS } from "./projects-data";
 import { SKILLS, DOMAINS } from "./skills-data";
 import { EXPERIENCE } from "./experience-data";
@@ -109,6 +110,8 @@ const COMMANDS = [
   "open",
   "clear",
   "exit",
+  "login",
+  "logout",
   "sudo",
 ];
 
@@ -191,6 +194,7 @@ export default function TerminalApp() {
     setInitialized,
   } = useTerminal();
   const { openApp, closeApp } = useDesktop();
+  const { signedIn, signIn, signOut } = useAuth();
 
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
@@ -313,6 +317,16 @@ limits    5 questions / minute per visitor`,
     );
   };
 
+  const login = async () => {
+    if (signedIn) return pushEntry("output", "Already signed in. Type `open studio`.");
+    pushEntry("system", "Owner sign-in. Opening GitHub…");
+    try {
+      await signIn();
+    } catch {
+      pushEntry("output", "login: sign-in could not start in this browser.");
+    }
+  };
+
   const handleCommand = (cmd, full) => {
     switch (cmd) {
       case "help":
@@ -352,6 +366,12 @@ limits    5 questions / minute per visitor`,
           `open: unknown app "${arg || ""}". Try: bio · skills · projects · experience · studio · contact · settings`,
         );
       }
+      case "login":
+        return login();
+      case "logout":
+        if (!signedIn) return pushEntry("output", "Not signed in.");
+        signOut();
+        return pushEntry("system", "Signed out.");
       case "exit":
         return closeApp("askme");
       case "clear":

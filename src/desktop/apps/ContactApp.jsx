@@ -19,6 +19,7 @@ const CHANNELS = [
 
 export default function ContactApp() {
   const { handleShowingToast } = useContext(ToastContext);
+  const scrollRef = useRef(null);
   const formRef = useRef(null);
   const [input, setInput] = useState({ user_name: "", user_email: "", message: "" });
   const [error, setError] = useState({});
@@ -30,6 +31,9 @@ export default function ContactApp() {
     if (!contactDraft) return;
     setInput((p) => (p.message.trim() ? p : { ...p, message: contactDraft }));
     setContactDraft("");
+    // On phones the form sits below the contact channels.
+    const scroller = scrollRef.current;
+    scroller.scrollTop += formRef.current.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
   }, [contactDraft, setContactDraft]);
 
   const onChange = (name, value) => {
@@ -86,7 +90,7 @@ export default function ContactApp() {
     }`;
 
   return (
-    <div className="flex h-full flex-wrap overflow-auto bg-window">
+    <div ref={scrollRef} className="flex h-full flex-wrap overflow-auto bg-window">
         {/* LEFT: channels (narrower sidebar) */}
         <div className="flex min-w-[240px] flex-[1_1_280px] flex-col gap-3.5 border-r bg-headerbar p-6">
           <div className="text-[11px] font-bold uppercase tracking-wider text-text-dim">Reach me</div>
